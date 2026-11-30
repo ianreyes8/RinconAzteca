@@ -156,3 +156,6 @@ El archivo `BASE/ra.sql` contiene el esquema completo. Las tablas son:
 - **Datos de pago:** no almacenar datos de tarjetas sin un sistema PCI-DSS certificado.
 
 ---
+
+http://localhost/RinconAzteca/
+http://localhost/RinconAzteca/instalar.php
