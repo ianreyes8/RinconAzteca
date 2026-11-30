@@ -157,5 +157,7 @@ El archivo `BASE/ra.sql` contiene el esquema completo. Las tablas son:
 
 ---
 
-http://localhost/RinconAzteca/
-http://localhost/RinconAzteca/instalar.php
+##  Para DPWEB
+> Para ejecutar la base de datos local, alojar el proyecto en la carpeta xampp / htdocs para poder ejecutar el proyecto en localhost
+-- http://localhost/RinconAzteca/
+-- http://localhost/RinconAzteca/instalar.php
