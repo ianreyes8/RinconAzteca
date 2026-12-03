@@ -113,7 +113,7 @@ El archivo `BASE/ra.sql` contiene el esquema completo. Las tablas son:
 
 1. **Clona el repositorio:**
    ```bash
-   git clone https://github.com/PanConPoio/RinconAzteca.git
+   git clone https://github.com/ianreyes8/RinconAzteca.git
    ```
 
 2. **Copia los archivos** a la carpeta raíz de tu servidor (ej. `htdocs` en XAMPP).
