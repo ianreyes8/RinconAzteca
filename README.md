@@ -161,3 +161,47 @@ El archivo `BASE/ra.sql` contiene el esquema completo. Las tablas son:
 > Para ejecutar la base de datos local, alojar el proyecto en la carpeta xampp / htdocs para poder ejecutar el proyecto en localhost
 -- http://localhost/RinconAzteca/
 -- http://localhost/RinconAzteca/instalar.php
+
+---
+
+## 🧩 Etapa Final (DPWEB) — Sistema de gestión con roles
+
+Sobre la base del sitio anterior, esta etapa agrega un backend en PHP con conexión real a la base de datos, autenticación con sesiones y 4 módulos de mantenimiento (CRUD), cada uno con permisos distintos según el rol del usuario.
+
+### Cómo funciona
+
+- **Instalación de la base de datos:** al abrir `instalar.php`, el sistema crea la base de datos, las 5 tablas (`usuario`, `menu`, `reserva`, `tiporeserva`, `pagos`) y las llena con datos de prueba (mínimo 5 registros por tabla). Es seguro ejecutarlo varias veces: solo crea lo que falta y solo llena las tablas que estén vacías. También muestra ahí mismo las cuentas de prueba generadas (ver abajo).
+- **Login y sesiones:** `index3.html` → `iniciarsesion.php` valida el correo y la contraseña contra la tabla `usuario` (con `password_hash`/`password_verify`, sin contraseñas en texto plano) y abre una sesión PHP (`auth.php`) con cierre automático tras 30 minutos de inactividad.
+- **Roles del sistema:** cada usuario tiene un rol, `Administrativo` o `Normal`, guardado en la tabla `usuario`:
+  - **Administrativo:** acceso completo — puede agregar, modificar, eliminar y consultar en los 4 mantenimientos (Menú, Reservas, Eventos y Usuarios), viendo todos los registros del sistema.
+  - **Normal:** solo puede consultar el menú y gestionar (agregar/modificar/eliminar) sus propias reservaciones y eventos; no ve los de otros usuarios ni tiene acceso a la gestión de usuarios.
+- **Panel según el rol:** tras iniciar sesión, `panel.php` muestra las tarjetas de acceso a cada módulo. La tarjeta "Usuarios" solo aparece si el usuario autenticado es Administrativo.
+
+### 🔑 Cómo acceder con permisos de administrador
+
+1. Ejecuta primero `instalar.php` (si la base de datos aún no existe o está vacía) para crear las tablas y las cuentas de prueba.
+2. Ve a `index3.html` e inicia sesión con una cuenta de rol **Administrativo**:
+
+   | Rol | Correo | Contraseña |
+   |---|---|---|
+   | Administrativo | `admin@rinconazteca.com` | `Admin123` |
+   | Administrativo | `gerente@rinconazteca.com` | `Admin123` |
+   | Normal (referencia) | `cliente@rinconazteca.com` | `Cliente123` |
+
+3. Tras iniciar sesión serás dirigido a `panel.php`, ya con las 4 tarjetas visibles (Menú, Reservas, Eventos y **Usuarios**).
+4. Desde `usuarios.php` puedes agregar, modificar, eliminar y consultar cualquier usuario del sistema, incluyendo su rol.
+
+> ⚠️ Estas credenciales son datos de prueba para fines académicos (igual que el resto de datos sembrados por `instalar.php`). En un entorno real, cámbialas o elimina esas cuentas antes de exponer el sitio.
+
+### Archivos clave de esta etapa
+
+| Archivo | Función |
+|---|---|
+| `instalar.php` | Crea la base de datos, tablas y datos de prueba |
+| `auth.php` | Sesiones PHP y control de acceso por rol (`requiere_login`, `requiere_rol`, `es_admin`) |
+| `iniciarsesion.php` / `registro.php` | Login y registro de usuarios |
+| `panel.php` | Panel principal, adaptado según el rol |
+| `crud.php` | Motor reutilizable de los 4 mantenimientos (tabla, búsqueda, alta/baja/cambio, validaciones, CSRF, consultas preparadas) |
+| `usuarios.php` | Mantenimiento de usuarios (solo Administrativo) |
+| `gestion_menu.php` / `gestion_reservas.php` / `gestion_eventos.php` | Mantenimientos de menú, reservas y eventos |
+| `logout.php` | Cierre de sesión |
