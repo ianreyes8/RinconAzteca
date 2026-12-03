@@ -180,7 +180,9 @@ Sobre la base del sitio anterior, esta etapa agrega un backend en PHP con conexi
 ### 🔑 Cómo acceder con permisos de administrador
 
 1. Ejecuta primero `instalar.php` (si la base de datos aún no existe o está vacía) para crear las tablas y las cuentas de prueba.
+   -- http://localhost/RinconAzteca/instalar.php
 2. Ve a `index3.html` e inicia sesión con una cuenta de rol **Administrativo**:
+   -- http://localhost/RinconAzteca/index3.html
 
    | Rol | Correo | Contraseña |
    |---|---|---|
@@ -189,7 +191,9 @@ Sobre la base del sitio anterior, esta etapa agrega un backend en PHP con conexi
    | Normal (referencia) | `cliente@rinconazteca.com` | `Cliente123` |
 
 3. Tras iniciar sesión serás dirigido a `panel.php`, ya con las 4 tarjetas visibles (Menú, Reservas, Eventos y **Usuarios**).
+   -- http://localhost/RinconAzteca/panel.php
 4. Desde `usuarios.php` puedes agregar, modificar, eliminar y consultar cualquier usuario del sistema, incluyendo su rol.
+   -- http://localhost/RinconAzteca/usuarios.php
 
 > ⚠️ Estas credenciales son datos de prueba para fines académicos (igual que el resto de datos sembrados por `instalar.php`). En un entorno real, cámbialas o elimina esas cuentas antes de exponer el sitio.
 
