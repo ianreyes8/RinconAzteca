@@ -1,199 +1,211 @@
 -- =====================================================================
--- RINCÓN AZTECA - Base de datos 'ra'
--- Motor: MySQL / MariaDB 10.4 (InnoDB)
--- 8 tablas | 3 triggers AFTER INSERT | 5 procedimientos almacenados
--- Nota: en Railway la base ya existe; si hace falta, omite CREATE DATABASE.
+-- RINCÓN AZTECA - Base de datos 'ra'   (versión DPWEB - etapa final)
+-- Motor: MySQL / MariaDB (InnoDB, utf8mb4)
+-- 5 tablas: usuario, menu, reserva, tiporeserva, pagos
+--
+-- Uso:
+--   phpMyAdmin -> pestaña Importar -> seleccionar este archivo
+--   o bien:  mysql -u root -p < BASE/ra.sql
+--
+-- Cuentas de prueba (las contraseñas están guardadas con hash bcrypt):
+--   Administrativo  admin@rinconazteca.com    Admin123
+--   Administrativo  gerente@rinconazteca.com  Admin123
+--   Normal          cliente@rinconazteca.com  Cliente123
+--
+-- Nota: en hostings donde la base ya existe (ej. Railway), omite la
+-- sentencia CREATE DATABASE y el USE, y selecciona tu base antes de importar.
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS ra
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ra;
 
 -- ---------------------------------------------------------------------
--- LIMPIEZA (descomenta solo si quieres recrear todo desde cero)
+-- REINICIO TOTAL (opcional)
+-- Si ya tenías una base 'ra' de la etapa anterior (con otras columnas),
+-- descomenta estas líneas para borrarla y recrearla desde cero.
+-- ¡Esto elimina todos los datos actuales!
 -- ---------------------------------------------------------------------
--- DROP TRIGGER IF EXISTS trg_resumen_pago;
--- DROP TRIGGER IF EXISTS trg_detalle_pedido;
--- DROP TRIGGER IF EXISTS trg_menu_platos;
--- DROP TABLE IF EXISTS pedido_detalle, detalle_pedido, resumen_pago, pagos,
---                      tiporeserva, reserva, usuario, menu;
+-- DROP TABLE IF EXISTS pedido_detalle, detalle_pedido, resumen_pago;
+-- DROP TABLE IF EXISTS pagos, tiporeserva, reserva, menu, usuario;
 
 -- =====================================================================
--- TABLAS OPERATIVAS
+-- TABLAS
 -- =====================================================================
 
 CREATE TABLE IF NOT EXISTS usuario (
-  id_user   INT AUTO_INCREMENT PRIMARY KEY,
-  nombre    VARCHAR(100) NOT NULL,
-  clave     VARCHAR(255) NOT NULL,          -- 255 para poder guardar hash (password_hash)
-  correo    VARCHAR(120) NOT NULL UNIQUE,
-  telefono  VARCHAR(20)  NOT NULL
-) ENGINE=InnoDB;
+  id_user         INT AUTO_INCREMENT PRIMARY KEY,
+  nombre          VARCHAR(80)  NOT NULL,
+  clave           VARCHAR(255) NOT NULL,                 -- hash de password_hash()
+  correo          VARCHAR(100) NOT NULL UNIQUE,
+  telefono        VARCHAR(20)  NOT NULL,
+  rol             ENUM('Administrativo','Normal') NOT NULL DEFAULT 'Normal',
+  fecha_registro  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS menu (
+  id_plato     INT AUTO_INCREMENT PRIMARY KEY,
+  nombre       VARCHAR(80)  NOT NULL,
+  categoria    ENUM('Entrada','Platillo','Bebida','Postre') NOT NULL,
+  descripcion  VARCHAR(255) NOT NULL,
+  precio       DECIMAL(6,2) NOT NULL,
+  imagen       VARCHAR(150) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS reserva (
-  id_reserva   INT AUTO_INCREMENT PRIMARY KEY,
-  nombre       VARCHAR(100) NOT NULL,
-  correo       VARCHAR(120) NOT NULL,
-  telefono     VARCHAR(20)  NOT NULL,
-  fecha        DATE NOT NULL,
-  hora         TIME NOT NULL,
-  preferencias VARCHAR(255) NULL
-) ENGINE=InnoDB;
+  id_reserva    INT AUTO_INCREMENT PRIMARY KEY,
+  nombre        VARCHAR(80)  NOT NULL,
+  correo        VARCHAR(100) NOT NULL,
+  telefono      VARCHAR(20)  NOT NULL,
+  fecha         DATE         NOT NULL,
+  hora          TIME         NOT NULL,
+  preferencias  TEXT         NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS tiporeserva (
   id_reserva   INT AUTO_INCREMENT PRIMARY KEY,
-  nombre       VARCHAR(100) NOT NULL,
-  correo       VARCHAR(120) NOT NULL,
+  nombre       VARCHAR(80)  NOT NULL,
+  correo       VARCHAR(100) NOT NULL,
   telefono     VARCHAR(20)  NOT NULL,
-  fecha        DATE NOT NULL,
-  hora         TIME NOT NULL,
-  tiporeserva  VARCHAR(100) NOT NULL        -- tipo de evento (Taco Day, etc.)
-) ENGINE=InnoDB;
+  fecha        DATE         NOT NULL,
+  hora         TIME         NOT NULL,
+  tiporeserva  VARCHAR(100) NOT NULL                     -- tipo de evento
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS pagos (
-  id_pago         INT AUTO_INCREMENT PRIMARY KEY,
-  primerNombre    VARCHAR(60) NOT NULL,
-  primerApellido  VARCHAR(60) NOT NULL,
-  numeroTarjeta   VARCHAR(19) NOT NULL,     -- ver recomendaciones de seguridad al final
-  fechaE          VARCHAR(7)  NOT NULL,     -- fecha de expiración, ej. '12/25'
-  total           DECIMAL(10,2) NOT NULL
-) ENGINE=InnoDB;
+  id_pago          INT AUTO_INCREMENT PRIMARY KEY,
+  primerNombre     VARCHAR(50) NOT NULL,
+  primerApellido   VARCHAR(50) NOT NULL,
+  numeroTarjeta    VARCHAR(16) NOT NULL,                 -- solo datos de prueba
+  fechaExpiracion  VARCHAR(5)  NOT NULL,                 -- formato MM/AA
+  cvv              VARCHAR(4)  NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------------------------------------------------------------------
+-- ACTUALIZACIÓN de una tabla 'usuario' de la versión anterior (opcional)
+-- Solo MariaDB (XAMPP). Si no tienes la columna 'rol', descomenta:
+-- ---------------------------------------------------------------------
+-- ALTER TABLE usuario ADD COLUMN IF NOT EXISTS rol ENUM('Administrativo','Normal') NOT NULL DEFAULT 'Normal';
+-- ALTER TABLE usuario ADD COLUMN IF NOT EXISTS fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+-- ALTER TABLE usuario MODIFY clave VARCHAR(255) NOT NULL;
 
 -- =====================================================================
--- TABLAS PARA POWER BI
+-- DATOS DE PRUEBA (solo se insertan si la tabla está vacía)
 -- =====================================================================
 
-CREATE TABLE IF NOT EXISTS menu (
-  id_menu       INT AUTO_INCREMENT PRIMARY KEY,
-  nombre_plato  VARCHAR(100) NOT NULL UNIQUE,
-  categoria     VARCHAR(50)  NOT NULL,      -- Entradas, Platillos, Bebidas, Postres
-  precio        DECIMAL(8,2) NOT NULL
-) ENGINE=InnoDB;
+-- Usuarios
+INSERT INTO usuario (nombre, clave, correo, telefono, rol)
+SELECT * FROM (
+  SELECT 'Administrador Rincón Azteca' AS nombre, '$2b$12$NpH2Bf.vB7gLwYbWGVmnluXHYjlr/G4O6OW1SqVh5agd2OG0AkTAy' AS clave, 'admin@rinconazteca.com' AS correo, '7507-7621' AS telefono, 'Administrativo' AS rol
+  UNION ALL
+  SELECT 'Gerente de Sala', '$2b$12$NpH2Bf.vB7gLwYbWGVmnluXHYjlr/G4O6OW1SqVh5agd2OG0AkTAy', 'gerente@rinconazteca.com', '2222-0001', 'Administrativo'
+  UNION ALL
+  SELECT 'Cliente de Prueba', '$2b$12$wCgSVp/YX7BFpCzQbaRcKOk1Ie1GEHb2I1avJuZdHOmi9L4PHyFyC', 'cliente@rinconazteca.com', '7000-0001', 'Normal'
+  UNION ALL
+  SELECT 'Ana Martínez', '$2b$12$wCgSVp/YX7BFpCzQbaRcKOk1Ie1GEHb2I1avJuZdHOmi9L4PHyFyC', 'ana.martinez@correo.com', '7000-0002', 'Normal'
+  UNION ALL
+  SELECT 'Carlos Rivas', '$2b$12$wCgSVp/YX7BFpCzQbaRcKOk1Ie1GEHb2I1avJuZdHOmi9L4PHyFyC', 'carlos.rivas@correo.com', '7000-0003', 'Normal'
+  UNION ALL
+  SELECT 'Lucía Hernández', '$2b$12$wCgSVp/YX7BFpCzQbaRcKOk1Ie1GEHb2I1avJuZdHOmi9L4PHyFyC', 'lucia.hernandez@correo.com', '7000-0004', 'Normal'
+) AS datos
+WHERE NOT EXISTS (SELECT 1 FROM usuario);
 
-CREATE TABLE IF NOT EXISTS pedido_detalle (
-  id            INT AUTO_INCREMENT PRIMARY KEY,
-  id_pago       INT NOT NULL,
-  nombre_plato  VARCHAR(100) NOT NULL,
-  cantidad      INT NOT NULL DEFAULT 1,
-  precio        DECIMAL(8,2) NOT NULL,
-  CONSTRAINT fk_pedido_pago
-    FOREIGN KEY (id_pago) REFERENCES pagos(id_pago)
-    ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB;
+-- Menú (24 platillos)
+INSERT INTO menu (nombre, categoria, descripcion, precio, imagen)
+SELECT * FROM (
+  SELECT 'Pan Con Ajo' AS nombre, 'Entrada' AS categoria, '7 ordenes de Panes Con Ajo con aderezos adicionales' AS descripcion, 4.90 AS precio, 'menu/Entrads/entrada1.jpg' AS imagen
+  UNION ALL
+  SELECT 'Papas Locas', 'Entrada', 'Papas con Carne, queso Cheddar, queso, salsa de tomate, pollo', 2.50, 'menu/Entrads/entrada2.jpg'
+  UNION ALL
+  SELECT 'Pan Con Carne', 'Entrada', 'Papa con Carne molida y queso Cheddar', 3.00, 'menu/Entrads/entrada3.jpg'
+  UNION ALL
+  SELECT 'Alitas', 'Entrada', 'Alitas Bufalo, con Adereso ranch, BBQ', 3.25, 'menu/Entrads/entrada4.jpg'
+  UNION ALL
+  SELECT 'Aros de Cebolla', 'Entrada', 'Aros de Cebolla con salsa Bufalo y BBQ', 2.15, 'menu/Entrads/entrada5.jpg'
+  UNION ALL
+  SELECT 'Chile Con Queso', 'Entrada', 'Bowl con una crema de chile y queso con trozos de tocino y verduras', 2.85, 'menu/Entrads/entrada6.jpg'
+  UNION ALL
+  SELECT 'Burritos', 'Platillo', 'Papas con Carne, queso Cheddar, queso, salsa de tomate, pollo', 3.50, 'menu/Platillo/menu1.jpg'
+  UNION ALL
+  SELECT 'Tacos de Pastor', 'Platillo', 'Tacos de Pastor con salsa roja o verde', 2.75, 'menu/Platillo/menu2.jpg'
+  UNION ALL
+  SELECT 'Sopa de Tortilla', 'Platillo', 'Aguacate, quesillo, tortilla frita', 2.25, 'menu/Platillo/menu3.jpg'
+  UNION ALL
+  SELECT 'Flautas', 'Platillo', 'Flautas de pollo, pastor o chorizo', 1.50, 'menu/Platillo/menu4.jpg'
+  UNION ALL
+  SELECT 'Tortas', 'Platillo', 'Tortas de pollo, carne o mixtas', 2.50, 'menu/Platillo/menu5.jpg'
+  UNION ALL
+  SELECT 'Pozole', 'Platillo', 'Sopa a base de maiz, con carne e ingredientes complementarios', 3.25, 'menu/Platillo/menu6.jpg'
+  UNION ALL
+  SELECT 'Horchata', 'Bebida', 'Horchata clasica, de mani y coco', 1.30, 'menu/Bebidas/Bebida1.jpg'
+  UNION ALL
+  SELECT 'Cebada', 'Bebida', 'Fresco de Cebada', 1.25, 'menu/Bebidas/Bebida2.jpg'
+  UNION ALL
+  SELECT 'Tamarindo', 'Bebida', 'Fresco de Tamarindo', 1.00, 'menu/Bebidas/Bebida3.jpg'
+  UNION ALL
+  SELECT 'Michelada', 'Bebida', 'Tajin, Cerveza a eleccion, limon', 2.60, 'menu/Bebidas/Bebida4.jpg'
+  UNION ALL
+  SELECT 'Gaseosas', 'Bebida', 'Fresa, Uva, Fanta, Pepsi, Sprite, Coca Cola', 1.35, 'menu/Bebidas/Bebida5.jpg'
+  UNION ALL
+  SELECT 'Fresco de Jamaica', 'Bebida', 'Fresco de Jamaica', 1.20, 'menu/Bebidas/Bebida6.jpg'
+  UNION ALL
+  SELECT 'Cheesecake', 'Postre', 'Tarta de Queso con Jalea de Fresa', 3.25, 'menu/Postre/postres1.jpg'
+  UNION ALL
+  SELECT 'Brownie', 'Postre', 'Brownie de Chocolate con Helado de vainilla', 2.50, 'menu/Postre/postres2.jpg'
+  UNION ALL
+  SELECT 'Flan', 'Postre', 'Flan de Caramelo', 1.50, 'menu/Postre/postres4.jpg'
+  UNION ALL
+  SELECT 'Helado', 'Postre', 'Bowl de Helado de vainilla, fresa y chocolates con frutas', 3.75, 'menu/Postre/postres3.jpg'
+  UNION ALL
+  SELECT 'Pastel de Oreo', 'Postre', 'Pastel de Helado con Galletas Oreo', 2.75, 'menu/Postre/postres5.jpg'
+  UNION ALL
+  SELECT 'Crepas', 'Postre', 'Crepas con Chocolate o Caramelo y frutas', 3.25, 'menu/Postre/postres6.jpg'
+) AS datos
+WHERE NOT EXISTS (SELECT 1 FROM menu);
 
-CREATE TABLE IF NOT EXISTS detalle_pedido (
-  id_detalle    INT AUTO_INCREMENT PRIMARY KEY,
-  nombre_plato  VARCHAR(100) NOT NULL,
-  categoria     VARCHAR(50)  NOT NULL,
-  precio        DECIMAL(8,2) NOT NULL,
-  cantidad      INT NOT NULL DEFAULT 0,
-  fecha_ped     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+-- Reservaciones de mesa
+INSERT INTO reserva (nombre, correo, telefono, fecha, hora, preferencias)
+SELECT * FROM (
+  SELECT 'Ana Martínez' AS nombre, 'ana.martinez@correo.com' AS correo, '7000-0002' AS telefono, '2026-12-06' AS fecha, '12:30:00' AS hora, 'Mesa cerca de la ventana' AS preferencias
+  UNION ALL
+  SELECT 'Carlos Rivas', 'carlos.rivas@correo.com', '7000-0003', '2026-12-06', '19:00:00', 'Sin picante'
+  UNION ALL
+  SELECT 'Lucía Hernández', 'lucia.hernandez@correo.com', '7000-0004', '2026-12-07', '13:00:00', NULL
+  UNION ALL
+  SELECT 'Cliente de Prueba', 'cliente@rinconazteca.com', '7000-0001', '2026-12-12', '20:00:00', 'Silla para bebé'
+  UNION ALL
+  SELECT 'Mariano Alvarenga', 'mariano@correo.com', '7000-0005', '2026-12-13', '14:15:00', 'Mesa para 6 personas'
+  UNION ALL
+  SELECT 'Diego Guerra', 'diego@correo.com', '7000-0006', '2026-12-14', '18:30:00', NULL
+) AS datos
+WHERE NOT EXISTS (SELECT 1 FROM reserva);
 
-CREATE TABLE IF NOT EXISTS resumen_pago (
-  id_resumen      INT AUTO_INCREMENT PRIMARY KEY,
-  nombre_usuario  VARCHAR(130) NOT NULL,
-  total_pagado    DECIMAL(10,2) NOT NULL,
-  fecha_pago      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+-- Reservaciones de eventos
+INSERT INTO tiporeserva (nombre, correo, telefono, fecha, hora, tiporeserva)
+SELECT * FROM (
+  SELECT 'Ana Martínez' AS nombre, 'ana.martinez@correo.com' AS correo, '7000-0002' AS telefono, '2026-12-19' AS fecha, '15:00:00' AS hora, 'Cumpleaños' AS tiporeserva
+  UNION ALL
+  SELECT 'Carlos Rivas', 'carlos.rivas@correo.com', '7000-0003', '2026-12-20', '18:00:00', 'Reunión de empresa'
+  UNION ALL
+  SELECT 'Lucía Hernández', 'lucia.hernandez@correo.com', '7000-0004', '2026-12-21', '12:00:00', 'Graduación'
+  UNION ALL
+  SELECT 'Cesar Guardado', 'cesar@correo.com', '7000-0007', '2026-12-26', '19:30:00', 'Aniversario'
+  UNION ALL
+  SELECT 'Leonardo Vásquez', 'leonardo@correo.com', '7000-0008', '2026-12-31', '20:00:00', 'Fiesta de fin de año'
+) AS datos
+WHERE NOT EXISTS (SELECT 1 FROM tiporeserva);
 
--- =====================================================================
--- TRIGGERS (AFTER INSERT)
--- =====================================================================
-
-DROP TRIGGER IF EXISTS trg_resumen_pago;
-CREATE TRIGGER trg_resumen_pago AFTER INSERT ON pagos
-FOR EACH ROW
-  INSERT INTO resumen_pago (nombre_usuario, total_pagado)
-  VALUES (CONCAT(NEW.primerNombre, ' ', NEW.primerApellido), NEW.total);
-
-DROP TRIGGER IF EXISTS trg_detalle_pedido;
-CREATE TRIGGER trg_detalle_pedido AFTER INSERT ON pedido_detalle
-FOR EACH ROW
-  INSERT INTO detalle_pedido (nombre_plato, categoria, precio, cantidad)
-  SELECT NEW.nombre_plato, m.categoria, NEW.precio, NEW.cantidad
-  FROM menu m WHERE m.nombre_plato = NEW.nombre_plato;
-
-DROP TRIGGER IF EXISTS trg_menu_platos;
-CREATE TRIGGER trg_menu_platos AFTER INSERT ON menu
-FOR EACH ROW
-  INSERT INTO detalle_pedido (nombre_plato, categoria, precio, cantidad)
-  VALUES (NEW.nombre_plato, NEW.categoria, NEW.precio, 0);
-
--- =====================================================================
--- PROCEDIMIENTOS ALMACENADOS
--- (Si tu cliente no soporta DELIMITER, ejecuta cada procedimiento por separado)
--- =====================================================================
-
-DELIMITER $$
-
-DROP PROCEDURE IF EXISTS sp_insertar_reserva$$
-CREATE PROCEDURE sp_insertar_reserva(
-  IN p_nombre VARCHAR(100), IN p_correo VARCHAR(120), IN p_telefono VARCHAR(20),
-  IN p_fecha DATE, IN p_hora TIME, IN p_preferencias VARCHAR(255))
-BEGIN
-  INSERT INTO reserva (nombre, correo, telefono, fecha, hora, preferencias)
-  VALUES (p_nombre, p_correo, p_telefono, p_fecha, p_hora, p_preferencias);
-END$$
-
-DROP PROCEDURE IF EXISTS sp_obtener_reservas$$
-CREATE PROCEDURE sp_obtener_reservas()
-BEGIN
-  SELECT * FROM reserva ORDER BY fecha, hora;
-END$$
-
-DROP PROCEDURE IF EXISTS sp_registrar_usuario$$
-CREATE PROCEDURE sp_registrar_usuario(
-  IN p_nombre VARCHAR(100), IN p_clave VARCHAR(255),
-  IN p_correo VARCHAR(120), IN p_telefono VARCHAR(20))
-BEGIN
-  INSERT INTO usuario (nombre, clave, correo, telefono)
-  VALUES (p_nombre, p_clave, p_correo, p_telefono);
-END$$
-
-DROP PROCEDURE IF EXISTS sp_login_usuario$$
-CREATE PROCEDURE sp_login_usuario(IN p_correo VARCHAR(120), IN p_clave VARCHAR(255))
-BEGIN
-  SELECT id_user, nombre, correo, telefono
-  FROM usuario
-  WHERE correo = p_correo AND clave = p_clave;
-END$$
-
-DROP PROCEDURE IF EXISTS sp_registrar_pago$$
-CREATE PROCEDURE sp_registrar_pago(
-  IN p_nombre VARCHAR(60), IN p_apellido VARCHAR(60), IN p_tarjeta VARCHAR(19),
-  IN p_fechaE VARCHAR(7), IN p_cvv VARCHAR(4), IN p_total DECIMAL(10,2))
-BEGIN
-  -- El CVV se recibe para validación en la aplicación, pero NO se almacena.
-  INSERT INTO pagos (primerNombre, primerApellido, numeroTarjeta, fechaE, total)
-  VALUES (p_nombre, p_apellido, p_tarjeta, p_fechaE, p_total);
-END$$
-
-DELIMITER ;
-
--- =====================================================================
--- DATOS DE EJEMPLO DEL MENÚ (completa con tus 24 platos reales)
--- Cada INSERT en menu dispara trg_menu_platos.
--- =====================================================================
--- INSERT INTO menu (nombre_plato, categoria, precio) VALUES
---   ('Pan con Ajo',  'Entradas',  0.00),
---   ('Papas Locas',  'Entradas',  0.00);
-
--- =====================================================================
--- PRUEBAS RÁPIDAS
--- =====================================================================
--- CALL sp_registrar_usuario('Ana', 'pass123', 'ana@email.com', '7654-3210');
--- CALL sp_login_usuario('ana@email.com', 'pass123');
--- CALL sp_insertar_reserva('Juan', 'juan@email.com', '7777-1234', '2026-12-15', '19:00', 'Sin especias');
--- CALL sp_obtener_reservas();
--- CALL sp_registrar_pago('Ian', 'Reyes', '1234567890123456', '12/27', '123', 14.50);
--- SELECT * FROM resumen_pago;   -- debe mostrar el pago gracias a trg_resumen_pago
-
--- =====================================================================
--- RECOMENDACIONES DE SEGURIDAD
--- 1. No guardes numeroTarjeta completo; usa una pasarela de pago o guarda
---    solo los últimos 4 dígitos.
--- 2. Guarda usuario.clave con password_hash() en PHP y verifica con
---    password_verify() (en ese caso sp_login_usuario debería buscar solo
---    por correo y la comparación se hace en PHP).
--- =====================================================================
+-- Pagos (números de tarjeta de ejemplo, no reales)
+INSERT INTO pagos (primerNombre, primerApellido, numeroTarjeta, fechaExpiracion, cvv)
+SELECT * FROM (
+  SELECT 'Ana' AS primerNombre, 'Martínez' AS primerApellido, '4111111111111111' AS numeroTarjeta, '12/28' AS fechaExpiracion, '123' AS cvv
+  UNION ALL
+  SELECT 'Carlos', 'Rivas', '4242424242424242', '11/27', '123'
+  UNION ALL
+  SELECT 'Lucía', 'Hernández', '5555555555554444', '10/29', '123'
+  UNION ALL
+  SELECT 'Mariano', 'Alvarenga', '5105105105105100', '09/28', '123'
+  UNION ALL
+  SELECT 'Diego', 'Guerra', '4012888888881881', '08/27', '123'
+) AS datos
+WHERE NOT EXISTS (SELECT 1 FROM pagos);
