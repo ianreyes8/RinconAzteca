@@ -62,7 +62,7 @@ CREATE TABLE `tiporeserva` (
 CREATE TABLE `usuario` (
   `id_user` int(11) NOT NULL,
   `nombre` char(50) NOT NULL,
-  `clave` varchar(50) NOT NULL,
+  `clave` varchar(255) NOT NULL,
   `correo` varchar(50) NOT NULL,
   `telefono` varchar(50) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
