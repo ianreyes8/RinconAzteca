@@ -68,16 +68,6 @@ CREATE TABLE `usuario` (
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
--- Estructura de la tabla para la tabla 'pagos'
---
-CREATE TABLE `pagos` (
-  `id_pago` int(11) NOT NULL,
-  `primerNombre` varchar(50) NOT NULL,
-  `primerApellido` varchar(50) NOT NULL,
-  `numeroTarjeta` varchar(16) NOT NULL,
-  `fechaExpiracion` varchar(5) NOT NULL,
-  `cvv` varchar(4) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 -- Índices para tablas volcadas
 --
 
@@ -99,9 +89,7 @@ ALTER TABLE `tiporeserva`
 ALTER TABLE `usuario`
   ADD PRIMARY KEY (`id_user`);
 
--- Indices de la tabla 'pagos'
-ALTER TABLE `pagos`
-  ADD PRIMARY KEY (`id_pago`);
+--
 -- AUTO_INCREMENT de las tablas volcadas
 --
 
@@ -122,11 +110,6 @@ ALTER TABLE `tiporeserva`
 --
 ALTER TABLE `usuario`
   MODIFY `id_user` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
---
---
--- AUTO_INCREMENT  de la tabla 'pago'
-ALTER TABLE `pagos`
-  MODIFY `id_pago` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

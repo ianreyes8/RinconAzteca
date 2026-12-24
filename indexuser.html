@@ -665,7 +665,10 @@
     <div id="payment-modal" class="modal">
         <div class="payment-modal-content">
             <span id="close-button" class="close">&times;</span>
-            <form class="form" id="payment-form" action="pagos.php"method="POST">
+            <form class="form" id="payment-form" action="pagos.php" method="POST">
+          <p style="color: var(--primary-color); font-weight: bold; margin-bottom: 15px;">Demo: no uses una tarjeta real</p>
+
+          <!--LOS DATOS DE TARJETA NO LLEVAN NAME PARA QUE EL NAVEGADOR NO LOS ENVIE AL SERVIDOR-->
           <label>
             <i class='bx bx-user'></i>
             <input type="text" name="primerNombre" placeholder="Primer Nombre" required />
@@ -678,18 +681,18 @@
   
           <label>
             <i class='bx bx-credit-card'></i>
-            <input type="text" name="numeroTarjeta" placeholder="Número de Tarjeta" required />
+            <input type="text" placeholder="Número de Tarjeta" required />
           </label>
   
           <label>
             <i class='bx bx-calendar'></i>
-            <input type="text" name="fechaExpiracion" placeholder="MM/YY" pattern="^(0[1-9]|1[0-2])\/\d{2}$"
+            <input type="text" placeholder="MM/YY" pattern="^(0[1-9]|1[0-2])\/\d{2}$"
               title="Formato válido: MM/YY" required />
           </label>
   
           <label>
             <i class='bx bxs-lock'></i>
-            <input type="password" name="cvv" placeholder="CVV" pattern="^[0-9]{3,4}$" title="3-4 dígitos numéricos"
+            <input type="password" placeholder="CVV" pattern="^[0-9]{3,4}$" title="3-4 dígitos numéricos"
               required />
           </label>
   

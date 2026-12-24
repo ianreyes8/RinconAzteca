@@ -1,5 +1,7 @@
 # 🌮 Rincón Azteca
 
+Uno de mis primeros proyectos web, hecho en equipo en 2023. En 2026 volví a él para corregir la seguridad: consultas preparadas, contraseñas cifradas y manejo de sesiones. Lo conservo para mostrar cómo he avanzado.
+
 Sitio web de restaurante de comida mexicana con sistema de usuarios, reservaciones y carrito de compras. Desarrollado con HTML, CSS, JavaScript y PHP, con base de datos MySQL.
 
 ---
@@ -13,7 +15,6 @@ Sitio web de restaurante de comida mexicana con sistema de usuarios, reservacion
 - [Base de Datos](#base-de-datos)
 - [Instalación](#instalación)
 - [Uso](#uso)
-- [Advertencias de Seguridad](#advertencias-de-seguridad)
 
 ---
 
@@ -36,7 +37,7 @@ Sitio web de restaurante de comida mexicana con sistema de usuarios, reservacion
 - **Galería** de imágenes del restaurante con lightbox
 - **Modo oscuro** activable desde la barra de navegación
 - **Sección de eventos** y contacto con enlaces a redes sociales
-- **Integración con pasarela de pagos** (formulario básico)
+- **Pago simulado**: es una demostración; no se cobra nada y los datos de la tarjeta no se envían ni se guardan
 
 ---
 
@@ -59,21 +60,25 @@ RinconAzteca/
 ├── indexuser.html       # Página principal (usuarios autenticados)
 ├── index3.html          # Página de inicio de sesión / registro
 ├── index4.html          # Página auxiliar
+├── index5.html          # Menú del restaurante
 ├── indexreservas.html   # Vista de reservaciones
 ├── style.css            # Estilos principales
 ├── style2.css           # Estilos secundarios
 ├── style3.css           # Estilos de login/registro
 ├── style4.css           # Estilos adicionales
+├── style5.css           # Estilos de index5.html
 ├── script.js            # Lógica principal (carrito, modo oscuro, etc.)
 ├── script2.js           # Lógica auxiliar
 ├── scriptuser.js        # Lógica para usuario autenticado
 ├── conexion.php         # Configuración de conexión a la BD
+├── sesion.php           # Sesión segura y control de acceso
 ├── iniciarsesion.php    # Lógica de autenticación
 ├── registro.php         # Lógica de registro de usuario
 ├── reserva.php          # Lógica de reservaciones
 ├── tiporeserva.php      # Lógica de tipo de reserva
-├── pagos.php            # Lógica de pagos
+├── pagos.php            # Pago simulado (no usa la base de datos)
 ├── principal.php        # Redirección post-login
+├── Dockerfile           # Imagen con Apache y PHP para el despliegue
 ├── LOGOO.ico            # Favicon del sitio
 ├── img/                 # Imágenes de fondo y generales
 ├── Galeria/             # Imágenes de la galería del restaurante
@@ -97,7 +102,6 @@ El archivo `BASE/ra.sql` contiene el esquema completo. Las tablas son:
 | `usuario` | Datos de usuarios registrados (nombre, correo, clave, teléfono) |
 | `reserva` | Reservaciones realizadas (nombre, correo, teléfono, fecha, hora) |
 | `tiporeserva` | Reservaciones con tipo de evento especificado |
-| `pagos` | Información de pagos (nombre, tarjeta, expiración, CVV) |
 
 ---
 
@@ -123,12 +127,13 @@ El archivo `BASE/ra.sql` contiene el esquema completo. Las tablas son:
    mysql -u root -p < BASE/ra.sql
    ```
 
-4. **Configura la conexión** en `conexion.php`:
-   ```php
-   $dbhost = "localhost";
-   $dbuser = "tu_usuario";
-   $dbpass = "tu_contraseña";
-   $dbname = "ra";
+4. **Configura la conexión** con estas variables de entorno, que lee `conexion.php`:
+   ```
+   MYSQLHOST=localhost
+   MYSQLUSER=tu_usuario
+   MYSQLPASSWORD=tu_contraseña
+   MYSQLDATABASE=ra
+   MYSQLPORT=3306
    ```
 
 5. **Abre el sitio** en tu navegador:
@@ -143,16 +148,3 @@ El archivo `BASE/ra.sql` contiene el esquema completo. Las tablas son:
 - Visita `index.html` para ver el sitio como visitante.
 - Usa `index3.html` para registrarte o iniciar sesión.
 - Una vez autenticado, serás redirigido a `indexuser.html` con acceso a reservaciones y carrito.
-
----
-
-## ⚠️ Advertencias de Seguridad
-
-> Este proyecto fue desarrollado con fines educativos. Antes de cualquier despliegue en producción, se recomienda corregir los siguientes puntos:
-
-- **Credenciales expuestas:** el archivo `conexion.php` contiene usuario y contraseña de la BD en texto plano. Usa variables de entorno (`.env`) en su lugar.
-- **SQL Injection:** las consultas en `iniciarsesion.php` y `registro.php` concatenan directamente los valores del usuario. Migrar a **consultas preparadas** (`mysqli_prepare`).
-- **Contraseñas sin cifrar:** las claves se guardan y comparan en texto plano. Usar `password_hash()` y `password_verify()` de PHP.
-- **Datos de pago:** no almacenar datos de tarjetas sin un sistema PCI-DSS certificado.
-
----
